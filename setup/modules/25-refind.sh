@@ -5,8 +5,12 @@
 {
 MODULE_ID=refind
 MODULE_DESC="rEFInd boot menu: config, kernel options and rEFInd-lite theme (files in setup/files/refind)"
-MODULE_DEFAULT=0
+MODULE_PAGE=System
 MODULE_RISKY=1
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "refind|off|||rEFInd boot menu config, kernel options and theme"
+)
 }
 
 # Installs files/refind: refind.conf and theme to EFI/refind, refind_linux.conf to both copies.

@@ -5,7 +5,11 @@
 {
 MODULE_ID=plymouth
 MODULE_DESC="Boot splash: adi1090x 'splash' Plymouth theme (files in setup/files/plymouth)"
-MODULE_DEFAULT=0
+MODULE_PAGE=System
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "plymouth|off|||Boot splash: adi1090x 'splash' Plymouth theme"
+)
 }
 
 # adi1090x/plymouth-themes pack_4/splash (GPL-3.0) at 158ccfd, patched to centre; no initrd rebuild.

@@ -5,8 +5,22 @@
 {
 MODULE_ID=ai
 MODULE_DESC="Claude Code (CLI + Desktop), Oh My Pi, Herdr (TUI + Desktop), graphify, Hermes Agent (Docker sandbox, profiles, Mnemosyne), Ollama (+ optional Open WebUI), ComfyUI (CLI + Desktop), Upscayl"
-MODULE_DEFAULT=1
-MODULE_DEPS=(runtimes dev)               # bun, uv; Docker for Hermes' terminal sandbox and Open WebUI
+MODULE_PAGE=AI
+MODULE_ITEMS=(
+  "claude|on|||Claude Code (CLI) + Claude Desktop"
+  "omp|on|||Oh My Pi"
+  "herdr|on|||Herdr (TUI + Desktop)"
+  "graphify|on|runtimes.python||graphify"
+  "codex|alt|runtimes.bun||OpenAI Codex CLI"
+  "gemini|alt|runtimes.bun||Gemini CLI"
+  "opencode|alt|runtimes.bun||opencode"
+  "ollama|on|||Ollama + default models"
+  "open_webui|alt|dev.docker ai.ollama||Open WebUI (Docker)"
+  "lmstudio|alt|||LM Studio"
+  "hermes|on|dev.docker ai.ollama||Hermes Agent + Desktop, sandbox image, plugin, Mnemosyne"
+  "comfyui|on|runtimes.python||ComfyUI (CLI + Desktop)"
+  "upscayl|on|||Upscayl"
+)
 }
 
 # --- Coding agents -----------------------------------------------------------
@@ -37,45 +51,54 @@ EOF
 }
 
 _ai_cli() {
-  if have claude; then info "Claude Code already installed"; else install_script https://claude.ai/install.sh bash; fi
+  if want claude; then
+    if have claude; then info "Claude Code already installed"; else install_script https://claude.ai/install.sh bash; fi
+  fi
 
   # Oh My Pi ('omp'). mise's GitHub backend is one of upstream's documented methods.
-  mise_use "github:can1357/oh-my-pi"
+  if want omp; then mise_use "github:can1357/oh-my-pi"; fi
 
-  # Herdr: agent multiplexer; mise registry entry (aqua backend), an upstream-documented method. Update via mise, not 'herdr update'.
-  mise_use herdr
+  if want herdr; then
+    # Herdr: agent multiplexer; mise registry entry (aqua backend), an upstream-documented method. Update via mise, not 'herdr update'.
+    mise_use herdr
 
-  # Herdr desktop app: upstream installer (only Linux method; checks the build's sha256), adds herdr-core ('hc')
-  # if missing. The app updates itself and the core afterwards. Needs a Vulkan driver.
-  if [[ -x "${XDG_DATA_HOME:-$HOME/.local/share}/herdr-app/herdr-app" ]]; then
-    info "Herdr Desktop already installed"
-  else
-    install_script https://releases.herdr.dev/app/install.sh sh || soft_fail "Herdr Desktop install failed; retry with 'curl -fsSL https://releases.herdr.dev/app/install.sh | sh'"
-    followup manual "Herdr Desktop: usage telemetry is on by default; turn it off in Settings > Privacy if wanted."
+    # Herdr desktop app: upstream installer (only Linux method; checks the build's sha256), adds herdr-core ('hc')
+    # if missing. The app updates itself and the core afterwards. Needs a Vulkan driver.
+    if [[ -x "${XDG_DATA_HOME:-$HOME/.local/share}/herdr-app/herdr-app" ]]; then
+      info "Herdr Desktop already installed"
+    else
+      install_script https://releases.herdr.dev/app/install.sh sh || soft_fail "Herdr Desktop install failed; retry with 'curl -fsSL https://releases.herdr.dev/app/install.sh | sh'"
+      followup manual "Herdr Desktop: usage telemetry is on by default; turn it off in Settings > Privacy if wanted."
+    fi
   fi
 
   # graphify (PyPI 'graphifyy'): the skill is re-registered every run so it matches the package.
-  need uv runtimes
-  if have graphify; then info "graphify already installed"; else run uv tool install graphifyy; fi
-  run graphify install --platform agents || soft_fail "graphify: registering the skill failed; retry with 'graphify install --platform agents'"
+  if want graphify; then
+    need uv runtimes.python
+    if have graphify; then info "graphify already installed"; else run uv tool install graphifyy; fi
+    run graphify install --platform agents || soft_fail "graphify: registering the skill failed; retry with 'graphify install --platform agents'"
+  fi
 
   # Hermes Agent: upstream installer (only Linux install); --non-interactive as stdin is /dev/null.
-  if have hermes; then
-    info "Hermes Agent already installed"
-  else
-    install_script https://hermes-agent.nousresearch.com/install.sh bash --non-interactive
-    followup manual "Hermes Agent: run 'hermes setup' to pick a model provider."
+  if want hermes; then
+    if have hermes; then
+      info "Hermes Agent already installed"
+    else
+      install_script https://hermes-agent.nousresearch.com/install.sh bash --non-interactive
+      followup manual "Hermes Agent: run 'hermes setup' to pick a model provider."
+    fi
+    _ai_hermes_desktop
   fi
-  _ai_hermes_desktop
 
-  # Extra agents via bun; uncomment to add
+  # Extra agents via bun
   local extra=(
-    # @openai/codex
-    # @google/gemini-cli
-    # opencode-ai
+    codex=@openai/codex
+    gemini=@google/gemini-cli
+    opencode=opencode-ai
   )
+  mapfile -t extra < <(pick_wanted "${extra[@]}")
   if (( ${#extra[@]} )); then
-    need bun runtimes
+    need bun runtimes.bun
     run bun add -g "${extra[@]}"
   fi
 }
@@ -123,36 +146,40 @@ _AI_LOCAL_MODEL_64K=qwen3.5:4b-64k        # Hermes' auxiliary model (private_dot
 _AI_LOCAL_MODELFILE="$SETUP_DIR/files/ollama/qwen3.5-4b-64k.Modelfile"
 
 _ai_local() {
-  if have ollama; then info "Ollama already installed"; else install_script https://ollama.com/install.sh sh; fi
+  if want ollama; then
+    if have ollama; then info "Ollama already installed"; else install_script https://ollama.com/install.sh sh; fi
 
-  # Ollama: 65k context (Hermes rejects <64k), flash attention + 8-bit KV cache to fit in VRAM.
-  write_file /etc/systemd/system/ollama.service.d/override.conf <<'EOF'
+    # Ollama: 65k context (Hermes rejects <64k), flash attention + 8-bit KV cache to fit in VRAM.
+    write_file /etc/systemd/system/ollama.service.d/override.conf <<'EOF'
 [Service]
 Environment="OLLAMA_CONTEXT_LENGTH=65536"
 Environment="OLLAMA_FLASH_ATTENTION=1"
 Environment="OLLAMA_KV_CACHE_TYPE=q8_0"
 EOF
-  if write_changed; then
-    run sudo systemctl daemon-reload
-    run sudo systemctl restart ollama
+    if write_changed; then
+      run sudo systemctl daemon-reload
+      run sudo systemctl restart ollama
+    fi
   fi
 
-  # LM Studio Bionic .deb: adds an AppArmor profile, no apt repo; ~1 GB, no checksum (TLS only).
-  # if pkg_installed lmstudio-bionic; then
-  #   info "LM Studio Bionic already installed"
-  # else
-  #   local deb="$MODULE_TMP/lmstudio-bionic.deb"
-  #   if download 'https://lmstudio.ai/download/bionic/latest/linux/x64?format=deb&redirectVersion=2' "$deb"; then
-  #     apt_install "$deb"
-  #   else
-  #     soft_fail "LM Studio Bionic download failed. Get the .deb from https://lmstudio.ai/download"
-  #   fi
-  # fi
+  if want lmstudio; then
+    # LM Studio Bionic .deb: adds an AppArmor profile, no apt repo; ~1 GB, no checksum (TLS only).
+    if pkg_installed lmstudio-bionic; then
+      info "LM Studio Bionic already installed"
+    else
+      local deb="$MODULE_TMP/lmstudio-bionic.deb"
+      if download 'https://lmstudio.ai/download/bionic/latest/linux/x64?format=deb&redirectVersion=2' "$deb"; then
+        apt_install "$deb"
+      else
+        soft_fail "LM Studio Bionic download failed. Get the .deb from https://lmstudio.ai/download"
+      fi
+    fi
+  fi
 
-  if (( OPEN_WEBUI )); then
+  if want open_webui; then
     if ! is_dry && sudo docker container inspect open-webui >/dev/null 2>&1; then
       info "Open WebUI container already exists"
-      followup manual "Open WebUI: if it shows no models, recreate it: sudo docker rm -f open-webui, then re-run './setup.sh --only ai'"
+      followup manual "Open WebUI: if it shows no models, recreate it: sudo docker rm -f open-webui, then re-run './setup.sh --only ai.open_webui'"
     else
       # Host network: Ollama listens on 127.0.0.1 only; HOST/PORT keep the UI on localhost:3000.
       run sudo docker run -d --name open-webui --restart always \
@@ -164,19 +191,21 @@ EOF
     fi
   fi
 
-  # Default local model, plus a 64K-context variant for Hermes (Hermes refuses models under 64K).
-  if is_dry || have ollama; then
-    if ! is_dry && ollama show "$_AI_LOCAL_MODEL" >/dev/null 2>&1; then
-      info "Ollama: $_AI_LOCAL_MODEL already pulled"
-    else
-      run ollama pull "$_AI_LOCAL_MODEL" || soft_fail "Ollama: pulling $_AI_LOCAL_MODEL failed; retry with 'ollama pull $_AI_LOCAL_MODEL'"
-    fi
-    local want_ctx
-    want_ctx="$(awk '$1 == "PARAMETER" && $2 == "num_ctx" { print $3 }' "$_AI_LOCAL_MODELFILE")"
-    if ! is_dry && ollama show "$_AI_LOCAL_MODEL_64K" --parameters 2>/dev/null | grep -Eq "^num_ctx[[:space:]]+$want_ctx\$"; then
-      info "Ollama: $_AI_LOCAL_MODEL_64K already created"
-    else
-      run ollama create "$_AI_LOCAL_MODEL_64K" -f "$_AI_LOCAL_MODELFILE" || soft_fail "Ollama: creating $_AI_LOCAL_MODEL_64K failed"
+  if want ollama; then
+    # Default local model, plus a 64K-context variant for Hermes (Hermes refuses models under 64K).
+    if is_dry || have ollama; then
+      if ! is_dry && ollama show "$_AI_LOCAL_MODEL" >/dev/null 2>&1; then
+        info "Ollama: $_AI_LOCAL_MODEL already pulled"
+      else
+        run ollama pull "$_AI_LOCAL_MODEL" || soft_fail "Ollama: pulling $_AI_LOCAL_MODEL failed; retry with 'ollama pull $_AI_LOCAL_MODEL'"
+      fi
+      local want_ctx
+      want_ctx="$(awk '$1 == "PARAMETER" && $2 == "num_ctx" { print $3 }' "$_AI_LOCAL_MODELFILE")"
+      if ! is_dry && ollama show "$_AI_LOCAL_MODEL_64K" --parameters 2>/dev/null | grep -Eq "^num_ctx[[:space:]]+$want_ctx\$"; then
+        info "Ollama: $_AI_LOCAL_MODEL_64K already created"
+      else
+        run ollama create "$_AI_LOCAL_MODEL_64K" -f "$_AI_LOCAL_MODELFILE" || soft_fail "Ollama: creating $_AI_LOCAL_MODEL_64K failed"
+      fi
     fi
   fi
 }
@@ -263,51 +292,52 @@ _ai_gpu() {
 }
 
 _ai_creative() {
-  need uv runtimes
-  if have comfy; then info "comfy-cli already installed"; else run uv tool install comfy-cli; fi
+  if want comfyui; then
+    need uv runtimes.python
+    if have comfy; then info "comfy-cli already installed"; else run uv tool install comfy-cli; fi
 
-  # ComfyUI gets its own Python 3.12 venv: global Python is too new for PyTorch GPU builds.
-  local venv="$AI_DIR/.venv"
-  if [[ ! -x "$venv/bin/python" ]]; then
-    run mkdir -p "$AI_DIR"
-    run uv venv --python 3.12 "$venv"
-  fi
-
-  local gpu
-  gpu="$(_ai_gpu)"
-  if [[ "$gpu" == cpu ]]; then warn "No NVIDIA/AMD GPU found, ComfyUI will run on CPU"; fi
-
-  # Checks main.py, not the folder, so a failed install is retried; runs in the venv for comfy-cli.
-  if [[ -f "$AI_DIR/ComfyUI/main.py" ]]; then
-    info "ComfyUI already installed in $AI_DIR/ComfyUI"
-  else
-    run env VIRTUAL_ENV="$venv" PATH="$venv/bin:$PATH" \
-      comfy --skip-prompt --workspace "$AI_DIR/ComfyUI" install "--$gpu"
-  fi
-
-  # Comfy Desktop .deb: postinst adds Comfy's apt repo + AppArmor profile; no checksum, TLS only.
-  if pkg_installed comfyui-desktop-2; then
-    info "Comfy Desktop already installed"
-  else
-    local deb="$MODULE_TMP/comfy-desktop.deb"
-    if download https://download.comfy.org/linux/deb/x64 "$deb"; then
-      apt_install "$deb"
-    else
-      soft_fail "Comfy Desktop download failed. Get the .deb from https://docs.comfy.org/installation/desktop/linux"
+    # ComfyUI gets its own Python 3.12 venv: global Python is too new for PyTorch GPU builds.
+    local venv="$AI_DIR/.venv"
+    if [[ ! -x "$venv/bin/python" ]]; then
+      run mkdir -p "$AI_DIR"
+      run uv venv --python 3.12 "$venv"
     fi
+
+    local gpu
+    gpu="$(_ai_gpu)"
+    if [[ "$gpu" == cpu ]]; then warn "No NVIDIA/AMD GPU found, ComfyUI will run on CPU"; fi
+
+    # Checks main.py, not the folder, so a failed install is retried; runs in the venv for comfy-cli.
+    if [[ -f "$AI_DIR/ComfyUI/main.py" ]]; then
+      info "ComfyUI already installed in $AI_DIR/ComfyUI"
+    else
+      run env VIRTUAL_ENV="$venv" PATH="$venv/bin:$PATH" \
+        comfy --skip-prompt --workspace "$AI_DIR/ComfyUI" install "--$gpu"
+    fi
+
+    # Comfy Desktop .deb: postinst adds Comfy's apt repo + AppArmor profile; no checksum, TLS only.
+    if pkg_installed comfyui-desktop-2; then
+      info "Comfy Desktop already installed"
+    else
+      local deb="$MODULE_TMP/comfy-desktop.deb"
+      if download https://download.comfy.org/linux/deb/x64 "$deb"; then
+        apt_install "$deb"
+      else
+        soft_fail "Comfy Desktop download failed. Get the .deb from https://docs.comfy.org/installation/desktop/linux"
+      fi
+    fi
+    followup manual "Start ComfyUI: source $venv/bin/activate && comfy --workspace $AI_DIR/ComfyUI launch"
+    followup manual "Comfy Desktop: on first launch pick Local for a managed install, or use ☰ > Add Existing Instance on $AI_DIR/ComfyUI and set its Virtual Environment to $venv."
+    followup manual "Optional: Krita AI Diffusion plugin (uses your ComfyUI), Stability Matrix, LM Studio."
   fi
 
-  flatpak_install org.upscayl.Upscayl     # AI image upscaler
-
-  followup manual "Start ComfyUI: source $venv/bin/activate && comfy --workspace $AI_DIR/ComfyUI launch"
-  followup manual "Comfy Desktop: on first launch pick Local for a managed install, or use ☰ > Add Existing Instance on $AI_DIR/ComfyUI and set its Virtual Environment to $venv."
-  followup manual "Optional: Krita AI Diffusion plugin (uses your ComfyUI), Stability Matrix, LM Studio."
+  if want upscayl; then flatpak_install org.upscayl.Upscayl; fi   # AI image upscaler
 }
 
 ai_run() {
   _ai_cli
   _ai_local
-  _ai_hermes                             # after _ai_local: Hermes' aux tasks use its 64K model
+  if want hermes; then _ai_hermes; fi    # after _ai_local: Hermes' aux tasks use its 64K model
   _ai_creative
-  _ai_claude_desktop                     # last: a key fingerprint mismatch stops the module
+  if want claude; then _ai_claude_desktop; fi   # last: a key fingerprint mismatch stops the module
 }

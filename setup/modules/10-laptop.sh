@@ -5,7 +5,12 @@
 {
 MODULE_ID=laptop
 MODULE_DESC="ASUS ROG tools (asusctl, ROG Control Center, supergfxctl), OpenLogi (Logitech mice/keyboards)"
-MODULE_DEFAULT=0
+MODULE_PAGE=System
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "asus|off|||ASUS ROG tools (asusctl, ROG Control Center, supergfxctl)"
+  "openlogi|off|||OpenLogi (Logitech mice/keyboards)"
+)
 }
 
 # ASUS ROG fan/power profiles, backlight, dGPU switching; not in Debian, only if PikaOS packages it.
@@ -47,6 +52,6 @@ _laptop_openlogi() {
 }
 
 laptop_run() {
-  _laptop_rog
-  _laptop_openlogi
+  if want asus; then _laptop_rog; fi
+  if want openlogi; then _laptop_openlogi; fi
 }

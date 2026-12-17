@@ -5,14 +5,22 @@
 {
 MODULE_ID=fonts
 MODULE_DESC="JetBrains Mono + Iosevka Nerd Fonts, Noto, emoji, CJK, Microsoft core fonts"
-MODULE_DEFAULT=1
+MODULE_PAGE=Desktop
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "noto|on|||Noto, emoji, CJK"
+  "mscore|on|||Microsoft core fonts"
+  "nerd_fonts|on|||JetBrains Mono + Iosevka Nerd Fonts"
+)
 }
 
 fonts_run() {
-  apt_install fonts-noto-core fonts-noto-color-emoji fonts-noto-cjk
+  if want noto; then apt_install fonts-noto-core fonts-noto-color-emoji fonts-noto-cjk; fi
 
   # Microsoft core fonts (Arial, Times New Roman...). Needs the contrib repo.
-  if pkg_installed ttf-mscorefonts-installer; then
+  if ! want mscore; then
+    :
+  elif pkg_installed ttf-mscorefonts-installer; then
     info "Microsoft core fonts already installed"
   elif apt_available ttf-mscorefonts-installer; then
     debconf_preseed 'ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true'
@@ -27,6 +35,7 @@ fonts_run() {
     Iosevka                                # narrow alternative
   )
   local font dir changed=0
+  if ! want nerd_fonts; then nerd_fonts=(); fi
   for font in "${nerd_fonts[@]}"; do
     dir="$HOME/.local/share/fonts/${font}Nerd"
     if compgen -G "$dir/*.ttf" >/dev/null; then

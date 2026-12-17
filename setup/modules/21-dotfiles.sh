@@ -5,8 +5,12 @@
 {
 MODULE_ID=dotfiles
 MODULE_DESC="Apply the chezmoi dotfiles, then finish Noctalia's colours in apps"
-MODULE_DEFAULT=1
-MODULE_DEPS=(noctalia)                   # the hypr config starts Noctalia instead of Otter's shell
+MODULE_PAGE=Desktop
+# id|default|needs|page|description
+# needs noctalia.shell: the hypr config starts Noctalia instead of Otter's shell
+MODULE_ITEMS=(
+  "dotfiles|on|noctalia.shell||Chezmoi dotfiles + Noctalia colours in apps"
+)
 }
 
 # Applies the chezmoi source (cloned from $DOTFILES_REPO if empty; repo wins, old files backed up).
@@ -258,7 +262,7 @@ _dotfiles_noctalia_scheme() {
 # Render the templates now that settings.toml, the configs and app settings above are in place.
 _dotfiles_noctalia_render() {
   local settings="$HOME/.config/noctalia/settings.toml" running=0
-  need noctalia noctalia
+  need noctalia noctalia.shell
   have noctalia || return 0               # dry run before the noctalia module installed it
   if is_dry; then                         # validate the rendered template, not the source
     settings="$MODULE_TMP/noctalia-settings.toml"

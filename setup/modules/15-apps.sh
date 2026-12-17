@@ -5,24 +5,69 @@
 {
 MODULE_ID=apps
 MODULE_DESC="Brave + Chrome, Bitwarden, Obsidian, LocalSend, Discord, Telegram, Spotify, Affinity, ArtCraft, Cloudflare WARP, etc."
-MODULE_DEFAULT=1
+MODULE_PAGE=Apps
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "brave|on|||Brave browser"
+  "chrome|on|||Google Chrome"
+  "qbittorrent|on|||qBittorrent"
+  "bitwarden|on|||Bitwarden"
+  "obsidian|on|||Obsidian"
+  "anki|on|||Anki"
+  "onlyoffice|on|||ONLYOFFICE"
+  "localsend|on|||LocalSend + ufw rule for port 53317"
+  "telegram|on|||Telegram"
+  "vesktop|on|||Vesktop (Discord with Vencord) + Wayland config"
+  "discord|alt|||Discord (official client)"
+  "spotify|on|||Spotify + Spicetify"
+  "easyeffects|on|||EasyEffects (mic noise suppression + EQ)"
+  "handbrake|on|||HandBrake"
+  "bottles|on|||Bottles"
+  "flatseal|on|||Flatseal"
+  "gearlever|on|||Gear Lever (AppImage manager)"
+  "qalculate|on|||Qalculate calculator"
+  "warp|on|||Cloudflare WARP"
+  "obs|on||Creative|OBS Studio"
+  "gimp|on||Creative|GIMP"
+  "krita|on||Creative|Krita"
+  "inkscape|on||Creative|Inkscape"
+  "darktable|on||Creative|darktable"
+  "kdenlive|on||Creative|Kdenlive (+ DaVinci Resolve note)"
+  "artcraft|on||Creative|ArtCraft Launcher"
+  "affinity|on||Creative|Affinity (AppImage + FUSE 2)"
+  "web_whatsapp|on||Web apps|WhatsApp"
+  "web_gmail|on||Web apps|Gmail"
+  "web_google_calendar|on||Web apps|Google Calendar"
+  "web_chatgpt|on||Web apps|ChatGPT"
+  "web_perplexity|on||Web apps|Perplexity"
+  "web_excalidraw|on||Web apps|Excalidraw"
+  "web_figma|on||Web apps|Figma"
+  "web_canva|on||Web apps|Canva"
+  "web_capcut|on||Web apps|CapCut"
+  "web_day_one|on||Web apps|Day One"
+  "web_sonos|on||Web apps|Sonos"
+)
 }
 
 # --- Browsers ----------------------------------------------------------------
 
 _apps_browsers() {
   # Brave's script adds its signed apt repo and installs brave-browser
-  if have brave-browser; then info "Brave already installed"; else install_script https://dl.brave.com/install.sh sh || soft_fail "Brave's install script failed; see https://brave.com/linux"; fi
+  if want brave; then
+    if have brave-browser; then info "Brave already installed"; else install_script https://dl.brave.com/install.sh sh || soft_fail "Brave's install script failed; see https://brave.com/linux"; fi
+  fi
 
   # Chrome's .deb adds Google's apt repo; no checksum for the 'current' .deb (TLS only).
-  if have google-chrome-stable; then
-    info "Google Chrome already installed"
-  else
-    local deb="$MODULE_TMP/google-chrome-stable_current_amd64.deb"
-    if download https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb "$deb"; then
-      apt_install "$deb"
+  if want chrome; then
+    if have google-chrome-stable; then
+      info "Google Chrome already installed"
     else
-      soft_fail "Google Chrome download failed; get it from https://www.google.com/chrome"
+      local deb="$MODULE_TMP/google-chrome-stable_current_amd64.deb"
+      if download https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb "$deb"; then
+        apt_install "$deb"
+      else
+        soft_fail "Google Chrome download failed; get it from https://www.google.com/chrome"
+      fi
     fi
   fi
 }
@@ -37,7 +82,7 @@ _apps_spicetify_comfy() {
     return 0
   fi
   if ! run git clone --depth 1 https://github.com/Comfy-Themes/Spicetify.git "$repo"; then
-    soft_fail "Spicetify: couldn't clone the Comfy theme (Noctalia's Spotify colours need it); re-run './setup.sh --only apps'"
+    soft_fail "Spicetify: couldn't clone the Comfy theme (Noctalia's Spotify colours need it); re-run './setup.sh --only apps.spotify'"
     return 0
   fi
   run mkdir -p "$themes/Comfy"
@@ -59,14 +104,14 @@ _apps_spicetify() {
     return 0
   fi
   if ! is_dry && [[ ! -f "$prefs" ]]; then
-    followup manual "Spicetify: open Spotify once and log in, then run './setup.sh --only apps' to apply it."
+    followup manual "Spicetify: open Spotify once and log in, then run './setup.sh --only apps.spotify' to apply it."
     return 0
   fi
   run spicetify config spotify_path "$spotify" prefs_path "$prefs"
   run sudo chmod a+wr "$spotify"
   run sudo chmod -R a+wr "$spotify/Apps"
   run spicetify --no-restart backup apply
-  followup manual "Spicetify: restart Spotify to see it. After a Spotify update, run 'spicetify backup apply' (or re-run './setup.sh --only apps')."
+  followup manual "Spicetify: restart Spotify to see it. After a Spotify update, run 'spicetify backup apply' (or re-run './setup.sh --only apps.spotify')."
 }
 
 # Vesktop config: ~/.config/vesktop (mounted over the Flatpak's); existing one wins, old copy moved.
@@ -83,7 +128,7 @@ _apps_vesktop_config() {
   if [[ -d "$old" && -n "$(ls -A "$old" 2>/dev/null)" ]]; then
     # Moving it under a running Vesktop would break its open session files
     if ! is_dry && flatpak_running "$app"; then
-      soft_fail "Vesktop is running: quit it (also from the tray), then re-run './setup.sh --only apps' to move its config to $host"
+      soft_fail "Vesktop is running: quit it (also from the tray), then re-run './setup.sh --only apps.vesktop' to move its config to $host"
       return 0
     fi
     if [[ -e "$host" ]]; then
@@ -154,43 +199,46 @@ _apps_calculator() {
 
 _apps_desktop() {
   # (No video player: PikaOS ships mpv. Calculator: see _apps_calculator.)
-  apt_install qbittorrent
+  if want qbittorrent; then apt_install qbittorrent; fi
 
   local apps=(
     # Productivity
-    com.bitwarden.desktop
-    md.obsidian.Obsidian
-    net.ankiweb.Anki                       # flashcards
-    org.onlyoffice.desktopeditors
-    org.localsend.localsend_app
+    bitwarden=com.bitwarden.desktop
+    obsidian=md.obsidian.Obsidian
+    anki=net.ankiweb.Anki                  # flashcards
+    onlyoffice=org.onlyoffice.desktopeditors
+    localsend=org.localsend.localsend_app
 
     # Chat
-    org.telegram.desktop
-    dev.vencord.Vesktop                    # Discord with Vencord + working Wayland screen share
-    # com.discordapp.Discord               # official client
+    telegram=org.telegram.desktop
+    vesktop=dev.vencord.Vesktop            # Discord with Vencord + working Wayland screen share
+    discord=com.discordapp.Discord         # official client
 
     # Audio
-    com.spotify.Client
-    com.github.wwmm.easyeffects            # mic noise suppression + EQ (replaces rnnoise/JamesDSP)
+    spotify=com.spotify.Client
+    easyeffects=com.github.wwmm.easyeffects  # mic noise suppression + EQ (replaces rnnoise/JamesDSP)
 
     # Video
-    fr.handbrake.ghb                       # video transcoding
+    handbrake=fr.handbrake.ghb             # video transcoding
 
     # System
-    com.usebottles.bottles                 # Windows apps, each in its own Wine "bottle"
-    com.github.tchx84.Flatseal             # manage Flatpak permissions
-    it.mijorus.gearlever                   # manage AppImages (Affinity etc.)
+    bottles=com.usebottles.bottles         # Windows apps, each in its own Wine "bottle"
+    flatseal=com.github.tchx84.Flatseal    # manage Flatpak permissions
+    gearlever=it.mijorus.gearlever         # manage AppImages (Affinity etc.)
   )
+  mapfile -t apps < <(pick_wanted "${apps[@]}")
   flatpak_install "${apps[@]}"
-  _apps_calculator
+  if want qalculate; then _apps_calculator; fi
   # LocalSend listens on 53317 (TCP+UDP); ufw's default deny-incoming would block receiving.
-  if is_dry || have ufw || [[ -x /usr/sbin/ufw ]]; then
+  if want localsend && { is_dry || have ufw || [[ -x /usr/sbin/ufw ]]; }; then
     run sudo ufw allow 53317 comment 'LocalSend'
   fi
-  _apps_spicetify
-  _apps_vesktop_as_discord
-  _apps_vesktop_config
-  _apps_vesktop_wayland
+  if want spotify; then _apps_spicetify; fi
+  if want vesktop discord; then _apps_vesktop_as_discord; fi
+  if want vesktop; then
+    _apps_vesktop_config
+    _apps_vesktop_wayland
+  fi
 }
 
 # --- Creative ----------------------------------------------------------------
@@ -208,43 +256,50 @@ _apps_gearlever_appimage() {
 
 _apps_creative() {
   local apps=(
-    com.obsproject.Studio                  # screen recording and streaming
-    org.gimp.GIMP
-    org.kde.krita
-    org.inkscape.Inkscape
-    org.darktable.Darktable                # RAW photo editing (product shots)
-    org.kde.kdenlive
+    obs=com.obsproject.Studio              # screen recording and streaming
+    gimp=org.gimp.GIMP
+    krita=org.kde.krita
+    inkscape=org.inkscape.Inkscape
+    darktable=org.darktable.Darktable      # RAW photo editing (product shots)
+    kdenlive=org.kde.kdenlive
   )
+  mapfile -t apps < <(pick_wanted "${apps[@]}")
   flatpak_install "${apps[@]}"
 
   # ArtCraft Launcher (getartcraft.com/apps): not in Flathub/apt, so its .deb is from GitHub.
-  if pkg_installed artcraft-launcher; then
-    info "ArtCraft Launcher already installed"
-  else
-    local acl="$MODULE_TMP/artcraft-launcher.deb"
-    if gh_download_latest storytold/craft-launcher '-linux-x86_64\.deb$' "$acl"; then
-      apt_install "$acl"
-      followup manual "ArtCraft Launcher: open it and install PhotoCraft, VectorCraft, FilmCraft and LightCraft (it keeps them updated)."
+  if want artcraft; then
+    if pkg_installed artcraft-launcher; then
+      info "ArtCraft Launcher already installed"
     else
-      soft_fail "ArtCraft Launcher: couldn't download the .deb from the latest storytold/craft-launcher release"
+      local acl="$MODULE_TMP/artcraft-launcher.deb"
+      if gh_download_latest storytold/craft-launcher '-linux-x86_64\.deb$' "$acl"; then
+        apt_install "$acl"
+        followup manual "ArtCraft Launcher: open it and install PhotoCraft, VectorCraft, FilmCraft and LightCraft (it keeps them updated)."
+      else
+        soft_fail "ArtCraft Launcher: couldn't download the .deb from the latest storytold/craft-launcher release"
+      fi
     fi
   fi
 
   # Affinity: community AppImage (AffinityOnLinux) with its own Wine setup; needs FUSE 2.
-  local appimage="$APPS_DIR/Affinity.AppImage" integrated
-  apt_install libfuse2t64
-  if integrated="$(_apps_gearlever_appimage Affinity)"; then
-    info "Affinity already installed with Gear Lever at $integrated"
-  elif [[ -f "$appimage" ]]; then
-    info "Affinity AppImage already at $appimage"
-  elif gh_download_latest ryzendew/Linux-Affinity-Installer '\.AppImage$' "$appimage"; then
-    run chmod +x "$appimage"
-    followup manual "Open $appimage with Gear Lever to add it to your launcher, then sign in with your Canva account."
-  else
-    soft_fail "Affinity: couldn't get the AppImage from the latest ryzendew/Linux-Affinity-Installer release"
+  if want affinity; then
+    local appimage="$APPS_DIR/Affinity.AppImage" integrated
+    apt_install libfuse2t64
+    if integrated="$(_apps_gearlever_appimage Affinity)"; then
+      info "Affinity already installed with Gear Lever at $integrated"
+    elif [[ -f "$appimage" ]]; then
+      info "Affinity AppImage already at $appimage"
+    elif gh_download_latest ryzendew/Linux-Affinity-Installer '\.AppImage$' "$appimage"; then
+      run chmod +x "$appimage"
+      followup manual "Open $appimage with Gear Lever to add it to your launcher, then sign in with your Canva account."
+    else
+      soft_fail "Affinity: couldn't get the AppImage from the latest ryzendew/Linux-Affinity-Installer release"
+    fi
   fi
 
-  followup manual "DaVinci Resolve needs a manual download from blackmagicdesign.com (Linux .run installer)."
+  if want kdenlive; then
+    followup manual "DaVinci Resolve needs a manual download from blackmagicdesign.com (Linux .run installer)."
+  fi
 }
 
 # --- Network -----------------------------------------------------------------
@@ -335,24 +390,25 @@ EOF
 }
 
 _apps_webapps() {
-  # Name|URL|icon: a Papirus icon name where it has the brand, else the site's PNG icon URL.
+  # item|Name|URL|icon: a Papirus icon name where it has the brand, else the site's PNG icon URL.
   local dash=https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png
   local webapps=(
-    "WhatsApp|https://web.whatsapp.com|whatsapp"
-    "Gmail|https://mail.google.com|gmail"
-    "Google Calendar|https://calendar.google.com|$dash/google-calendar.png"
-    "ChatGPT|https://chatgpt.com|$dash/chatgpt.png"
-    "Perplexity|https://www.perplexity.ai|https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/perplexity.png"
-    "Excalidraw|https://excalidraw.com|excalidraw"
-    "Figma|https://www.figma.com/files|figma"
-    "Canva|https://www.canva.com|https://static.canva.com/static/images/apple-touch-180x180-1.png"
-    "CapCut|https://www.capcut.com/editor|https://sf16-web-tos-buz.capcutcdn-us.com/obj/capcut-web-buz-tx/pwa/512.png"
-    "Day One|https://dayone.me|https://dayone.me/favicons/android-icon-192x192.png"
-    "Sonos|https://play.sonos.com|https://play.sonos.com/assets/logo512x512.png"
+    "web_whatsapp|WhatsApp|https://web.whatsapp.com|whatsapp"
+    "web_gmail|Gmail|https://mail.google.com|gmail"
+    "web_google_calendar|Google Calendar|https://calendar.google.com|$dash/google-calendar.png"
+    "web_chatgpt|ChatGPT|https://chatgpt.com|$dash/chatgpt.png"
+    "web_perplexity|Perplexity|https://www.perplexity.ai|https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/perplexity.png"
+    "web_excalidraw|Excalidraw|https://excalidraw.com|excalidraw"
+    "web_figma|Figma|https://www.figma.com/files|figma"
+    "web_canva|Canva|https://www.canva.com|https://static.canva.com/static/images/apple-touch-180x180-1.png"
+    "web_capcut|CapCut|https://www.capcut.com/editor|https://sf16-web-tos-buz.capcutcdn-us.com/obj/capcut-web-buz-tx/pwa/512.png"
+    "web_day_one|Day One|https://dayone.me|https://dayone.me/favicons/android-icon-192x192.png"
+    "web_sonos|Sonos|https://play.sonos.com|https://play.sonos.com/assets/logo512x512.png"
   )
-  local entry name url icon changed=0
+  local entry item name url icon changed=0
   for entry in "${webapps[@]}"; do
-    IFS='|' read -r name url icon <<<"$entry"
+    IFS='|' read -r item name url icon <<<"$entry"
+    if ! want "$item"; then continue; fi
     _apps_webapp "$name" "$url" "$icon"
     if write_changed; then changed=1; fi
   done
@@ -367,5 +423,5 @@ apps_run() {
   _apps_desktop
   _apps_creative
   _apps_webapps                          # Exec= uses whichever browser is installed
-  _apps_warp                             # last: a key fingerprint mismatch stops the module
+  if want warp; then _apps_warp; fi      # last: a key fingerprint mismatch stops the module
 }

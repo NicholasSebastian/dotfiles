@@ -5,7 +5,16 @@
 {
 MODULE_ID=personal
 MODULE_DESC="Personal taste: Brave/imv/Ghostty as defaults, zsh setup, git settings, keyring settings, reminders"
-MODULE_DEFAULT=0
+MODULE_PAGE=Desktop
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "default_apps|off|||Brave/imv/Ghostty as default apps"
+  "zshrc|off|||zsh config (~/.zshrc) and shell environment"
+  "login_shell|off|shell.zsh||zsh as login shell"
+  "greeting|off|personal.zshrc||fastfetch greeting in new terminals"
+  "git|off|||git settings + libsecret credential helper"
+  "keyring|off|||GNOME Keyring unlocked at login"
+)
 }
 
 # Everything opinionated lives here; each part skips tools that aren't installed.
@@ -94,7 +103,7 @@ for plugin in \
 done
 unset plugin
 EOF
-  if (( SHELL_GREETING )); then
+  if want greeting; then
     printf '\n# --- Greeting ---\n'
     printf '[[ -o interactive ]] && command -v fastfetch >/dev/null && fastfetch\n'
   fi
@@ -115,11 +124,13 @@ _personal_login_shell() {
 }
 
 _personal_shell() {
-  if (( SET_ZSH_DEFAULT )); then _personal_login_shell; fi
+  if want login_shell; then _personal_login_shell; fi
 
-  # Tool paths first (setup.sh rewrites them at the end) so they precede the personal block
-  write_shell_env
-  rc_block "$HOME/.zshrc" "$_PERSONAL_START" "$_PERSONAL_END" "$(_personal_zshrc)"
+  if want zshrc; then
+    # Tool paths first (setup.sh rewrites them at the end) so they precede the personal block
+    write_shell_env
+    rc_block "$HOME/.zshrc" "$_PERSONAL_START" "$_PERSONAL_END" "$(_personal_zshrc)"
+  fi
 }
 
 # --- Git ---------------------------------------------------------------------
@@ -273,9 +284,9 @@ _personal_reminders() {
 }
 
 personal_run() {
-  _personal_default_apps
+  if want default_apps; then _personal_default_apps; fi
   _personal_shell
-  _personal_git
-  _personal_keyring
+  if want git; then _personal_git; fi
+  if want keyring; then _personal_keyring; fi
   _personal_reminders
 }

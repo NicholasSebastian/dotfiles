@@ -5,8 +5,12 @@
 {
 MODULE_ID=drives
 MODULE_DESC="Choose drives to mount at boot (/etc/fstab, /mnt/<label>)"
-MODULE_DEFAULT=1
+MODULE_PAGE=System
 MODULE_RISKY=1
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "drives|on|||Choose drives to mount at boot (/etc/fstab, /mnt/<label>)"
+)
 }
 
 # Asks which filesystems to mount at boot via a managed /etc/fstab block (by UUID, nofail).

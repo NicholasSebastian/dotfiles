@@ -21,8 +21,8 @@ is_dry() { (( DRY_RUN )); }
 # True if WORD is one of the newline-separated LINES.
 in_lines() { [[ $'\n'"$2"$'\n' == *$'\n'"$1"$'\n'* ]]; }
 
-# need TOOL MODULE: abort unless TOOL (installed by MODULE) is on PATH.
-need() { is_dry || have "$1" || die "$1 isn't available (it comes from the $2 module)"; }
+# need TOOL ITEM: abort unless TOOL (installed by the module item ITEM, e.g. runtimes.bun) is on PATH.
+need() { is_dry || have "$1" || die "$1 isn't available (it comes from $2)"; }
 
 # ERR trap target: on_err RC FILE LINE COMMAND reports where a module failed.
 on_err() { err "${2#"$SETUP_DIR/"}:$3: '$4' exited with $1"; }
@@ -86,6 +86,19 @@ module_skip() {
 
 # followup relogin|reboot|manual "text"
 followup() { printf '%s\t%s\n' "$1" "${*:2}" >>"$RUN_DIR/followups"; }
+
+# want ITEM...: true if any ITEM of the running module ($MODULE) was selected; an undeclared ITEM is a bug.
+want() {
+  local i
+  for i in "$@"; do
+    [[ -n "${ITEM_DEFAULT[$MODULE.$i]:-}" ]] || die "BUG: $MODULE has no item '$i'"
+    if [[ -n "${ITEM_ON[$MODULE.$i]:-}" ]]; then return 0; fi
+  done
+  return 1
+}
+
+# pick_wanted ITEM=VALUE...: print each VALUE whose ITEM is selected, in order (repeat ITEM for several values).
+pick_wanted() { local e; for e in "$@"; do if want "${e%%=*}"; then printf '%s\n' "${e#*=}"; fi; done; }
 
 # --- Prompts -----------------------------------------------------------------
 # stdin is /dev/null while modules run, so prompts read the terminal directly.

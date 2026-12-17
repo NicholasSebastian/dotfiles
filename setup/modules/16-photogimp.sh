@@ -5,8 +5,11 @@
 {
 MODULE_ID=photogimp
 MODULE_DESC="PhotoGIMP patch for GIMP (open and close GIMP once first)"
-MODULE_DEFAULT=1
-MODULE_DEPS=(apps)                       # GIMP comes from the apps module
+MODULE_PAGE=Creative
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "photogimp|on|apps.gimp||PhotoGIMP patch for GIMP"
+)
 }
 
 # GIMP reads the newest version folder (the zip ships 3.0), so files go into that one.

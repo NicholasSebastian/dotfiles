@@ -5,7 +5,11 @@
 {
 MODULE_ID=input_method
 MODULE_DESC="Fcitx5 for typing Chinese/Japanese (pick languages inside)"
-MODULE_DEFAULT=0
+MODULE_PAGE=Desktop
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "input_method|off|||Fcitx5 input method"
+)
 }
 
 input_method_run() {

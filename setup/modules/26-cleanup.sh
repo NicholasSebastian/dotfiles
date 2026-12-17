@@ -5,8 +5,17 @@
 {
 MODULE_ID=cleanup
 MODULE_DESC="Offer to remove duplicates: Otter leftovers, extra file managers, Chromium, GNOME leftovers"
-MODULE_DEFAULT=1
+MODULE_PAGE=System
 MODULE_RISKY=1
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "otter_greeter|on|||Offer to remove otter-greeter"
+  "otter_term|on|||Offer to remove Otter Terminal"
+  "file_managers|on|||Offer to keep only one file manager"
+  "otter_shell|on|||Offer to remove the Otter shell packages"
+  "chromium|on|||Offer to remove Chromium"
+  "gnome|on|||Offer to remove GNOME leftovers"
+)
 }
 
 # Asks group by group which redundant packages to remove; nothing goes unanswered (--yes skips no).
@@ -359,12 +368,12 @@ _cleanup_autoremove() {
 cleanup_run() {
   if ! is_dry && ! has_tty; then module_skip "$_CLEANUP_NO_TTY"; fi
   info "Checking what each removal would take with it (apt simulation)..."
-  _cleanup_greeter
-  _cleanup_terminal
-  _cleanup_file_manager
-  _cleanup_otter_shell
-  _cleanup_browser
-  _cleanup_gnome
+  if want otter_greeter; then _cleanup_greeter; fi
+  if want otter_term; then _cleanup_terminal; fi
+  if want file_managers; then _cleanup_file_manager; fi
+  if want otter_shell; then _cleanup_otter_shell; fi
+  if want chromium; then _cleanup_browser; fi
+  if want gnome; then _cleanup_gnome; fi
   _cleanup_remove
   _cleanup_fill_gaps
   _cleanup_fix_configs

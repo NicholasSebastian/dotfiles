@@ -5,8 +5,11 @@
 {
 MODULE_ID=looking_glass
 MODULE_DESC="Build Looking Glass client (needs a second GPU + passthrough)"
-MODULE_DEFAULT=0
-MODULE_DEPS=(kvm)
+MODULE_PAGE=Virtualization
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "looking_glass|off|kvm.kvm||Looking Glass client (needs a second GPU + passthrough)"
+)
 }
 
 # Upstream: https://looking-glass.io/docs/stable/build/

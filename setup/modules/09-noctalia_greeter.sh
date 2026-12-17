@@ -5,9 +5,12 @@
 {
 MODULE_ID=noctalia_greeter
 MODULE_DESC="Replace the otter-greeter login screen with Noctalia Greeter (greetd), synced to Noctalia's look"
-MODULE_DEFAULT=1
-MODULE_DEPS=(noctalia)
+MODULE_PAGE=Desktop
 MODULE_RISKY=1
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "noctalia_greeter|on|noctalia.shell||Noctalia Greeter login screen"
+)
 }
 
 # Old login screen is disabled, not stopped (lives until reboot); undo: ~/restore-login-screen.sh.

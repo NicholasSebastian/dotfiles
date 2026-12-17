@@ -5,21 +5,35 @@
 {
 MODULE_ID=gamedev
 MODULE_DESC="Godot (C#/.NET), Blender, Tiled, Audacity, Aseprite (built from source)"
-MODULE_DEFAULT=1
-# No deps: the GodotSharp Flatpak bundles its own .NET 8 SDK
+MODULE_PAGE=Games
+# The GodotSharp Flatpak bundles its own .NET 8 SDK
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "blender|on|||Blender"
+  "godot|on|||Godot (C#/.NET)"
+  "godot_std|alt|||Godot (standard, GDScript only)"
+  "unity|alt|||Unity Hub"
+  "tiled|on|||Tiled"
+  "audacity|on|||Audacity"
+  "pixelorama|alt|||Pixelorama"
+  "aseprite|on|||Aseprite (built from source)"
+)
 }
 
 _gamedev_apps() {
-  apt_install blender                      # PikaOS build with GPU compute support
+  if want blender; then
+    apt_install blender                    # PikaOS build with GPU compute support
+  fi
 
   local apps=(
-    org.godotengine.GodotSharp             # Godot with C#/.NET
-    # org.godotengine.Godot                # standard Godot (GDScript only)
-    # com.unity.UnityHub                   # Unity
-    org.mapeditor.Tiled                    # tilemap editor
-    org.audacityteam.Audacity              # sound editing
-    # com.orama_interactive.Pixelorama     # pixel art
+    godot=org.godotengine.GodotSharp       # Godot with C#/.NET
+    godot_std=org.godotengine.Godot        # standard Godot (GDScript only)
+    unity=com.unity.UnityHub               # Unity
+    tiled=org.mapeditor.Tiled              # tilemap editor
+    audacity=org.audacityteam.Audacity     # sound editing
+    pixelorama=com.orama_interactive.Pixelorama # pixel art
   )
+  mapfile -t apps < <(pick_wanted "${apps[@]}")
   flatpak_install "${apps[@]}"
 }
 
@@ -82,10 +96,12 @@ Categories=Graphics;2DGraphics;RasterGraphics;
 MimeType=image/x-aseprite;
 EOF
 
-  followup manual "Aseprite's EULA allows building for personal use, not redistributing. Re-run './setup.sh --only gamedev' to update."
+  followup manual "Aseprite's EULA allows building for personal use, not redistributing. Re-run './setup.sh --only gamedev.aseprite' to update."
 }
 
 gamedev_run() {
   _gamedev_apps
-  _gamedev_aseprite
+  if want aseprite; then
+    _gamedev_aseprite
+  fi
 }

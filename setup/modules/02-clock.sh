@@ -5,8 +5,12 @@
 {
 MODULE_ID=clock
 MODULE_DESC="Hardware clock in local time (dual-boot with Windows)"
-MODULE_DEFAULT=0
+MODULE_PAGE=System
 MODULE_RISKY=1
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "clock|off|||Hardware clock in local time (dual-boot with Windows)"
+)
 }
 
 # Windows keeps the hardware clock in local time, Linux in UTC; matching avoids clock jumps.

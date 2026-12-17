@@ -5,33 +5,51 @@
 {
 MODULE_ID=shell
 MODULE_DESC="zsh + plugins, Starship, modern CLI tools, fastfetch, lazygit, lazydocker"
-MODULE_DEFAULT=1
+MODULE_PAGE="Shell & runtimes"
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "zsh|on|||zsh + autosuggestions + syntax highlighting"
+  "tmux|on|||tmux"
+  "zellij|alt|||Zellij (terminal multiplexer)"
+  "starship|on|||Starship prompt"
+  "fastfetch|on|||fastfetch"
+  "cli_tools|on|||ripgrep, fd, bat, eza, fzf, zoxide, dust, tldr"
+  "yazi|on|||yazi (terminal file manager)"
+  "btop|on|||btop"
+  "lazygit|on|||lazygit"
+  "lazydocker|on|||lazydocker"
+  "gum|on|||gum"
+)
 }
 
 # The tool-path block in ~/.bashrc and ~/.zshrc comes from lib/env.sh; personal module sets up zsh.
 shell_run() {
   local tools=(
-    "zsh"
-    "zsh-autosuggestions"                  # fish-style suggestions as you type
-    "zsh-syntax-highlighting"              # fish-style command colouring
-    "tmux"                                 # or swap for "|zellij"; one multiplexer is enough
-    "starship|starship"
-    "fastfetch|fastfetch"
-    "ripgrep|ripgrep"
-    "fd-find|fd"
-    "bat|bat"
-    "eza|eza"
-    "fzf|fzf"
-    "zoxide|zoxide"
-    "yazi|yazi"                            # terminal file manager
-    "btop|btop"
-    "du-dust|dust"                         # disk usage
-    "tealdeer"                             # tldr
-    "lazygit|lazygit"
-    "|lazydocker"
-    "|gum"
+    zsh=zsh
+    zsh=zsh-autosuggestions                # fish-style suggestions as you type
+    zsh=zsh-syntax-highlighting            # fish-style command colouring
+    tmux=tmux                              # or tick zellij; one multiplexer is enough
+    "zellij=|zellij"
+    "starship=starship|starship"
+    "fastfetch=fastfetch|fastfetch"
+    "cli_tools=ripgrep|ripgrep"
+    "cli_tools=fd-find|fd"
+    "cli_tools=bat|bat"
+    "cli_tools=eza|eza"
+    "cli_tools=fzf|fzf"
+    "cli_tools=zoxide|zoxide"
+    "yazi=yazi|yazi"                       # terminal file manager
+    "btop=btop|btop"
+    "cli_tools=du-dust|dust"               # disk usage
+    cli_tools=tealdeer                     # tldr
+    "lazygit=lazygit|lazygit"
+    "lazydocker=|lazydocker"
+    "gum=|gum"
   )
+  mapfile -t tools < <(pick_wanted "${tools[@]}")
   apt_or_mise "${tools[@]}"
+
+  if ! want cli_tools; then return 0; fi
 
   # Debian ships bat and fd as batcat and fdfind
   local pair real alias_name

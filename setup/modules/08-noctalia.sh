@@ -5,8 +5,13 @@
 {
 MODULE_ID=noctalia
 MODULE_DESC="Switch the desktop shell to Noctalia + GTK/Qt theming"
-MODULE_DEFAULT=1
+MODULE_PAGE=Desktop
 MODULE_RISKY=1
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "shell|on|||Switch the desktop shell to Noctalia"
+  "theming|on|noctalia.shell||GTK/Qt theming for Noctalia"
+)
 }
 
 # Switches Otter's shell to Noctalia; edits are diffed and luac-checked before writing.
@@ -241,6 +246,6 @@ _noctalia_theming() {
 
 # Theming runs only after the switch went through; a skipped/declined switch exits the module.
 noctalia_run() {
-  _noctalia_switch
-  _noctalia_theming
+  if want shell; then _noctalia_switch; fi
+  if want theming; then _noctalia_theming; fi
 }

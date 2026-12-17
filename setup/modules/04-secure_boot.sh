@@ -5,8 +5,12 @@
 {
 MODULE_ID=secure_boot
 MODULE_DESC="Sign kernel + rEFInd with your own keys (sbctl), per the PikaOS wiki"
-MODULE_DEFAULT=0
+MODULE_PAGE=System
 MODULE_RISKY=1
+# id|default|needs|page|description
+MODULE_ITEMS=(
+  "secure_boot|off|||Sign kernel + rEFInd with your own keys (sbctl)"
+)
 }
 
 # Follows the PikaOS secure-boot wiki (option 2); keys enroll only in Setup Mode, after a prompt.
