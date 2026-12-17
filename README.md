@@ -64,7 +64,8 @@ git clone https://github.com/NicholasSebastian/dotfiles.git ~/.local/share/chezm
 bash ~/.local/share/chezmoi/setup/executable_setup.sh
 ```
 
-A checklist opens with the default modules ticked. The `dotfiles` module installs chezmoi
+A checklist opens, one page per category (System, Development, AI, Apps, ...), with the
+default items ticked; a review page at the end shows what will run. The `dotfiles` module installs chezmoi
 and applies this repo. Files it would overwrite are backed up first as
 `FILE.setup-bak.<timestamp>`. A summary at the end lists anything that still needs a reboot
 or a manual step.
@@ -94,36 +95,44 @@ chezmoi update                             # pull + apply
 Once the dotfiles are applied, the script also lives at `~/setup/setup.sh`.
 
 ```text
-setup.sh [options] [module...]
+setup.sh [options] [module|module.item...]
 
-  (no options)      choose modules from a checklist (defaults pre-ticked)
-  --all             run every module
-  --only a,b        run only these modules (plus what they depend on)
-  --skip a,b        leave these out (modules that need them are skipped too)
-  --yes, -y         no menu: run the default modules (or --only/--all ones)
+  (no options)      tick what to install on a few checklist pages (defaults pre-ticked;
+                    Tab ticks, Enter next page, Ctrl-B back, Esc quits)
+  --all             every module with its on and off items ('alt' items only when named)
+  --only a,b        only these, plus what they need: a module name runs its on/off items,
+                    module.item (e.g. ai.claude) one item
+  --skip a,b        leave these out (module or module.item); items that need them are left out too
+  --yes, -y         no menu: run the 'on' items (or the --only/--all ones)
   --force           don't ask before risky modules
   --dry-run         show what would happen; no sudo, no network, no changes
-  --list            list modules with defaults and dependencies
+  --list            list modules, their items (on/off/alt) and what each needs
   -h, --help        help
 ```
 
 Examples:
 
 ```bash
-./setup.sh --list                 # see every module
-./setup.sh --only dev,ai          # just these (plus dependencies)
-./setup.sh noctalia_greeter       # bare names work like --only
-./setup.sh -y --skip games        # defaults, no menu, without games
+./setup.sh --list                       # every module and item
+./setup.sh --only dev,ai                # these modules' on/off items (plus what they need)
+./setup.sh --only ai.claude,apps.spotify   # single items
+./setup.sh --only ai.open_webui         # an 'alt' item, pulls in dev.docker and ai.ollama
+./setup.sh noctalia_greeter             # bare names work like --only
+./setup.sh -y --skip games,dev.idea     # defaults, no menu, without games or IntelliJ
 ```
 
+- Each module offers **items**: one per app or tool, with tightly coupled things kept together
+  (`ai.claude` is Claude Code + Claude Desktop). Items are `on` (ticked by default), `off`
+  (unticked; run by `--all` or a bare module name) or `alt` (alternatives; only when ticked or
+  named). Unticking an item never uninstalls anything.
 - Modules are idempotent: re-running one is the usual way to update or finish it.
 - Risky modules (⚠️ below) ask for confirmation unless `--force` is given. `cleanup` always asks.
 - Logs go to `~/.local/state/setup/`.
 
 ## Modules
 
-Each module is a file in `setup/modules/NN-<id>.sh`. Package lists live inside the
-modules: comment out a line to drop an item.
+Each module is a file in `setup/modules/NN-<id>.sh`; its items are declared in `MODULE_ITEMS`
+at the top (`./setup.sh --list` shows them all). ✅ = the module has items ticked by default.
 
 | Module                | Default | Description                                                                                                                                                                                     |
 | --------------------- | :-----: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -135,19 +144,19 @@ modules: comment out a line to drop an item.
 | `shell`               |   ✅    | zsh + plugins, Starship, modern CLI tools, fastfetch, lazygit, lazydocker                                                                                                                       |
 | `hyprland`            |   ✅    | What Otter/PikaOS don't ship: image viewer, audio mixer, media keys, clipboard CLI                                                                                                              |
 | `noctalia` ⚠️         |   ✅    | Switch the desktop shell to Noctalia + GTK/Qt theming                                                                                                                                           |
-| `noctalia_greeter` ⚠️ |   ✅    | Noctalia Greeter (greetd) login screen, synced to Noctalia's look · needs `noctalia`                                                                                                            |
+| `noctalia_greeter` ⚠️ |   ✅    | Noctalia Greeter (greetd) login screen, synced to Noctalia's look                                                                                                                               |
 | `laptop`              |         | ASUS ROG tools (asusctl, ROG Control Center, supergfxctl), OpenLogi                                                                                                                             |
 | `fonts`               |   ✅    | JetBrains Mono + Iosevka Nerd Fonts, Noto, emoji, CJK, Microsoft core fonts                                                                                                                     |
 | `input_method`        |         | Fcitx5 for typing Chinese/Japanese                                                                                                                                                              |
-| `dev`                 |   ✅    | Docker, GitHub CLI, Bruno, Beekeeper, pnpm + Oxc, Zed, Neovim, JetBrains IDEs, etc. · needs `runtimes`                                                                                          |
-| `ai`                  |   ✅    | Claude Code (CLI + Desktop), Oh My Pi, graphify, Hermes Agent (Docker sandbox, profiles, Mnemosyne), Ollama (+ optional Open WebUI), ComfyUI (CLI + Desktop), Upscayl · needs `runtimes`, `dev` |
+| `dev`                 |   ✅    | Docker, GitHub CLI, Bruno, Beekeeper, pnpm + Oxc, Zed, Neovim, JetBrains IDEs, etc.                                                                                                             |
+| `ai`                  |   ✅    | Claude Code (CLI + Desktop), Oh My Pi, Herdr (TUI + Desktop), graphify, Hermes Agent (Docker sandbox, profiles, Mnemosyne), Ollama (+ optional Open WebUI), ComfyUI (CLI + Desktop), Upscayl |
 | `apps`                |   ✅    | Brave + Chrome, Bitwarden, Obsidian, LocalSend, Discord, Telegram, Spotify, Affinity, etc.                                                                                                      |
-| `photogimp`           |   ✅    | PhotoGIMP patch for GIMP (open and close GIMP once first) · needs `apps`                                                                                                                        |
+| `photogimp`           |   ✅    | PhotoGIMP patch for GIMP (open and close GIMP once first)                                                                                                                                       |
 | `games`               |   ✅    | Minecraft (official, CurseForge, Modrinth) + emulators                                                                                                                                          |
 | `gamedev`             |   ✅    | Godot (C#/.NET), Blender, Tiled, Audacity, Aseprite (built from source)                                                                                                                         |
 | `kvm` ⚠️              |   ✅    | KVM/QEMU + libvirt + virt-manager, UEFI + TPM for Windows 11, virtio drivers                                                                                                                    |
-| `looking_glass`       |         | Build the Looking Glass client (needs a second GPU + passthrough) · needs `kvm`                                                                                                                 |
-| `dotfiles`            |   ✅    | Apply these dotfiles with chezmoi, then hook Noctalia's colours into apps · needs `noctalia`                                                                                                    |
+| `looking_glass`       |         | Build the Looking Glass client (needs a second GPU + passthrough)                                                                                                                               |
+| `dotfiles`            |   ✅    | Apply these dotfiles with chezmoi, then hook Noctalia's colours into apps                                                                                                                       |
 | `personal`            |         | My taste: default apps, zsh as login shell, git and keyring settings, reminders                                                                                                                 |
 | `drives` ⚠️           |   ✅    | Choose drives to mount at boot (`/etc/fstab`, `/mnt/<label>`)                                                                                                                                   |
 | `plymouth`            |         | Boot splash: adi1090x "splash" Plymouth theme                                                                                                                                                   |
@@ -160,15 +169,15 @@ Defaults live in [`setup/config.sh`](setup/config.sh). Any of them can be overri
 single run from the environment:
 
 ```bash
-OPEN_WEBUI=1 ./setup.sh --only ai
+AI_DIR=/data/AI ./setup.sh --only ai.comfyui
 ```
+
+What used to be toggles here are now items: `ai.open_webui`, `personal.login_shell`
+(zsh as login shell) and `personal.greeting` (fastfetch when a terminal opens).
 
 | Variable          |        Default         | Meaning                                         |
 | ----------------- | :--------------------: | ----------------------------------------------- |
 | `JAVA_VERSION`    |          `27`          | Temurin major version (falls back to OpenJDK)   |
-| `SET_ZSH_DEFAULT` |          `1`           | `personal`: make zsh the login shell            |
-| `SHELL_GREETING`  |          `1`           | `personal`: run fastfetch when a terminal opens |
-| `OPEN_WEBUI`      |          `0`           | `ai`: run Open WebUI in Docker for Ollama       |
 | `DOTFILES_REPO`   |       this repo        | Repo `dotfiles` clones on a new machine         |
 | `AI_DIR`          |         `~/AI`         | ComfyUI workspace                               |
 | `APPS_DIR`        |    `~/Applications`    | AppImages                                       |
