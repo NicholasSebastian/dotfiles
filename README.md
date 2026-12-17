@@ -134,34 +134,34 @@ Examples:
 Each module is a file in `setup/modules/NN-<id>.sh`; its items are declared in `MODULE_ITEMS`
 at the top (`./setup.sh --list` shows them all). ✅ = the module has items ticked by default.
 
-| Module                | Default | Description                                                                                                                                                                                     |
-| --------------------- | :-----: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `base`                |   ✅    | Core packages, Flatpak + Flathub, archive formats, firmware updates, rclone                                                                                                                     |
-| `clock` ⚠️            |         | Hardware clock in local time (dual-boot with Windows)                                                                                                                                           |
-| `snapshots`           |   ✅    | Timeshift snapshots + ufw firewall                                                                                                                                                              |
-| `secure_boot` ⚠️      |         | Sign kernel + rEFInd with your own keys (sbctl), per the PikaOS wiki                                                                                                                            |
-| `runtimes`            |   ✅    | C/C++, mise (Node, Go, Bun, Python, uv), Java (Temurin), Rust, .NET                                                                                                                             |
-| `shell`               |   ✅    | zsh + plugins, Starship, modern CLI tools, fastfetch, lazygit, lazydocker                                                                                                                       |
-| `hyprland`            |   ✅    | What Otter/PikaOS don't ship: image viewer, audio mixer, media keys, clipboard CLI                                                                                                              |
-| `noctalia` ⚠️         |   ✅    | Switch the desktop shell to Noctalia + GTK/Qt theming                                                                                                                                           |
-| `noctalia_greeter` ⚠️ |   ✅    | Noctalia Greeter (greetd) login screen, synced to Noctalia's look                                                                                                                               |
-| `laptop`              |         | ASUS ROG tools (asusctl, ROG Control Center, supergfxctl), OpenLogi                                                                                                                             |
-| `fonts`               |   ✅    | JetBrains Mono + Iosevka Nerd Fonts, Noto, emoji, CJK, Microsoft core fonts                                                                                                                     |
-| `input_method`        |         | Fcitx5 for typing Chinese/Japanese                                                                                                                                                              |
-| `dev`                 |   ✅    | Docker, GitHub CLI, Bruno, Beekeeper, pnpm + Oxc, Zed, Neovim, JetBrains IDEs, etc.                                                                                                             |
-| `ai`                  |   ✅    | Claude Code (CLI + Desktop), Oh My Pi, Herdr (TUI + Desktop), graphify, Hermes Agent (Docker sandbox, profiles, Mnemosyne), Ollama (+ optional Open WebUI), ComfyUI (CLI + Desktop), Upscayl |
-| `apps`                |   ✅    | Brave + Chrome, Bitwarden, Obsidian, LocalSend, Discord, Telegram, Spotify, Affinity, etc.                                                                                                      |
-| `photogimp`           |   ✅    | PhotoGIMP patch for GIMP (open and close GIMP once first)                                                                                                                                       |
-| `games`               |   ✅    | Minecraft (official, CurseForge, Modrinth) + emulators                                                                                                                                          |
-| `gamedev`             |   ✅    | Godot (C#/.NET), Blender, Tiled, Audacity, Aseprite (built from source)                                                                                                                         |
-| `kvm` ⚠️              |   ✅    | KVM/QEMU + libvirt + virt-manager, UEFI + TPM for Windows 11, virtio drivers                                                                                                                    |
-| `looking_glass`       |         | Build the Looking Glass client (needs a second GPU + passthrough)                                                                                                                               |
-| `dotfiles`            |   ✅    | Apply these dotfiles with chezmoi, then hook Noctalia's colours into apps                                                                                                                       |
-| `personal`            |         | My taste: default apps, zsh as login shell, git and keyring settings, reminders                                                                                                                 |
-| `drives` ⚠️           |   ✅    | Choose drives to mount at boot (`/etc/fstab`, `/mnt/<label>`)                                                                                                                                   |
-| `plymouth`            |         | Boot splash: adi1090x "splash" Plymouth theme                                                                                                                                                   |
-| `refind` ⚠️           |         | rEFInd boot menu: config, kernel options and rEFInd-lite theme                                                                                                                                  |
-| `cleanup` ⚠️          |   ✅    | Offer to remove duplicates: Otter leftovers, extra file managers, Chromium, GNOME leftovers                                                                                                     |
+| Module                | Default | Description                                                                                                                                                                                                                                               |
+| --------------------- | :-----: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base`                |   ✅    | Core packages, Flatpak + Flathub, archive formats, firmware updates, rclone                                                                                                                                                                               |
+| `clock` ⚠️            |         | Hardware clock in local time (dual-boot with Windows)                                                                                                                                                                                                     |
+| `snapshots`           |   ✅    | Timeshift snapshots + ufw firewall                                                                                                                                                                                                                        |
+| `secure_boot` ⚠️      |         | Sign kernel + rEFInd with your own keys (sbctl), per the PikaOS wiki                                                                                                                                                                                      |
+| `runtimes`            |   ✅    | C/C++, mise (Node, Go, Bun, Python, uv), Java (Temurin), Rust, .NET                                                                                                                                                                                       |
+| `shell`               |   ✅    | zsh + plugins, Starship, modern CLI tools, fastfetch, lazygit, lazydocker                                                                                                                                                                                 |
+| `hyprland`            |   ✅    | What Otter/PikaOS don't ship: image viewer, audio mixer, media keys, clipboard CLI                                                                                                                                                                        |
+| `noctalia` ⚠️         |   ✅    | Switch the desktop shell to Noctalia + GTK/Qt theming                                                                                                                                                                                                     |
+| `noctalia_greeter` ⚠️ |   ✅    | Noctalia Greeter (greetd) login screen, synced to Noctalia's look                                                                                                                                                                                         |
+| `laptop`              |         | ASUS ROG tools (asusctl, ROG Control Center, supergfxctl), OpenLogi                                                                                                                                                                                       |
+| `fonts`               |   ✅    | JetBrains Mono + Iosevka Nerd Fonts, Noto, emoji, CJK, Microsoft core fonts                                                                                                                                                                               |
+| `input_method`        |         | Fcitx5 for typing Chinese/Japanese                                                                                                                                                                                                                        |
+| `dev`                 |   ✅    | Docker, GitHub CLI, Bruno, Beekeeper, pnpm + Oxc, Zed, Neovim, JetBrains IDEs, etc.                                                                                                                                                                       |
+| `ai`                  |   ✅    | Claude Code (CLI + Desktop), Oh My Pi, Herdr (TUI + Desktop), graphify, Hermes Agent (Docker sandbox, profiles, Mnemosyne), Ollama (+ optional Open WebUI), ComfyUI (CLI + Desktop), Upscayl; optional Codex (CLI + ChatGPT app), Antigravity (app + CLI) |
+| `apps`                |   ✅    | Brave + Chrome, Bitwarden, Obsidian, LocalSend, Discord, Telegram, Spotify, Affinity, etc.                                                                                                                                                                |
+| `photogimp`           |   ✅    | PhotoGIMP patch for GIMP (open and close GIMP once first)                                                                                                                                                                                                 |
+| `games`               |   ✅    | Minecraft (official, CurseForge, Modrinth) + emulators                                                                                                                                                                                                    |
+| `gamedev`             |   ✅    | Godot (C#/.NET), Blender, Tiled, Audacity, Aseprite (built from source)                                                                                                                                                                                   |
+| `kvm` ⚠️              |   ✅    | KVM/QEMU + libvirt + virt-manager, UEFI + TPM for Windows 11, virtio drivers                                                                                                                                                                              |
+| `looking_glass`       |         | Build the Looking Glass client (needs a second GPU + passthrough)                                                                                                                                                                                         |
+| `dotfiles`            |   ✅    | Apply these dotfiles with chezmoi, then hook Noctalia's colours into apps                                                                                                                                                                                 |
+| `personal`            |         | My taste: default apps, zsh as login shell, git and keyring settings, reminders                                                                                                                                                                           |
+| `drives` ⚠️           |   ✅    | Choose drives to mount at boot (`/etc/fstab`, `/mnt/<label>`)                                                                                                                                                                                             |
+| `plymouth`            |         | Boot splash: adi1090x "splash" Plymouth theme                                                                                                                                                                                                             |
+| `refind` ⚠️           |         | rEFInd boot menu: config, kernel options and rEFInd-lite theme                                                                                                                                                                                            |
+| `cleanup` ⚠️          |   ✅    | Offer to remove duplicates: Otter leftovers, extra file managers, Chromium, GNOME leftovers                                                                                                                                                               |
 
 ## Configuration
 
@@ -175,15 +175,15 @@ AI_DIR=/data/AI ./setup.sh --only ai.comfyui
 What used to be toggles here are now items: `ai.open_webui`, `personal.login_shell`
 (zsh as login shell) and `personal.greeting` (fastfetch when a terminal opens).
 
-| Variable          |        Default         | Meaning                                         |
-| ----------------- | :--------------------: | ----------------------------------------------- |
-| `JAVA_VERSION`    |          `27`          | Temurin major version (falls back to OpenJDK)   |
-| `DOTFILES_REPO`   |       this repo        | Repo `dotfiles` clones on a new machine         |
-| `AI_DIR`          |         `~/AI`         | ComfyUI workspace                               |
-| `APPS_DIR`        |    `~/Applications`    | AppImages                                       |
-| `SRC_DIR`         |        `~/src`         | Source builds (Aseprite)                        |
-| `VM_DIR`          |        `~/VMs`         | virtio driver ISO                               |
-| `LOG_DIR`         | `~/.local/state/setup` | Run logs                                        |
+| Variable        |        Default         | Meaning                                       |
+| --------------- | :--------------------: | --------------------------------------------- |
+| `JAVA_VERSION`  |          `27`          | Temurin major version (falls back to OpenJDK) |
+| `DOTFILES_REPO` |       this repo        | Repo `dotfiles` clones on a new machine       |
+| `AI_DIR`        |         `~/AI`         | ComfyUI workspace                             |
+| `APPS_DIR`      |    `~/Applications`    | AppImages                                     |
+| `SRC_DIR`       |        `~/src`         | Source builds (Aseprite)                      |
+| `VM_DIR`        |        `~/VMs`         | virtio driver ISO                             |
+| `LOG_DIR`       | `~/.local/state/setup` | Run logs                                      |
 
 ## Per-machine templates
 

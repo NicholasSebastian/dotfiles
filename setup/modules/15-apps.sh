@@ -38,7 +38,7 @@ MODULE_ITEMS=(
   "web_whatsapp|on||Web apps|WhatsApp"
   "web_gmail|on||Web apps|Gmail"
   "web_google_calendar|on||Web apps|Google Calendar"
-  "web_chatgpt|on||Web apps|ChatGPT"
+  "web_gemini|on||Web apps|Gemini"
   "web_perplexity|on||Web apps|Perplexity"
   "web_excalidraw|on||Web apps|Excalidraw"
   "web_figma|on||Web apps|Figma"
@@ -396,7 +396,7 @@ _apps_webapps() {
     "web_whatsapp|WhatsApp|https://web.whatsapp.com|whatsapp"
     "web_gmail|Gmail|https://mail.google.com|gmail"
     "web_google_calendar|Google Calendar|https://calendar.google.com|$dash/google-calendar.png"
-    "web_chatgpt|ChatGPT|https://chatgpt.com|$dash/chatgpt.png"
+    "web_gemini|Gemini|https://gemini.google.com|$dash/google-gemini.png"
     "web_perplexity|Perplexity|https://www.perplexity.ai|https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/perplexity.png"
     "web_excalidraw|Excalidraw|https://excalidraw.com|excalidraw"
     "web_figma|Figma|https://www.figma.com/files|figma"
@@ -412,6 +412,13 @@ _apps_webapps() {
     _apps_webapp "$name" "$url" "$icon"
     if write_changed; then changed=1; fi
   done
+
+  # Retired web app (ChatGPT is a real app now, ai.codex): drop the launcher earlier runs made
+  local retired="$HOME/.local/share/applications/webapp-chatgpt.desktop"
+  if [[ -f "$retired" ]]; then
+    run rm -f "$retired"
+    changed=1
+  fi
 
   if (( changed )) && have update-desktop-database; then
     run update-desktop-database "$HOME/.local/share/applications"

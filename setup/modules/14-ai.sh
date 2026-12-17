@@ -4,15 +4,15 @@
 # shellcheck disable=SC2034  # header variables are read by setup.sh after sourcing
 {
 MODULE_ID=ai
-MODULE_DESC="Claude Code (CLI + Desktop), Oh My Pi, Herdr (TUI + Desktop), graphify, Hermes Agent (Docker sandbox, profiles, Mnemosyne), Ollama (+ optional Open WebUI), ComfyUI (CLI + Desktop), Upscayl"
+MODULE_DESC="Claude Code (CLI + Desktop), Oh My Pi, Herdr (TUI + Desktop), graphify, Hermes Agent (Docker sandbox, profiles, Mnemosyne), Ollama (+ optional Open WebUI), ComfyUI (CLI + Desktop), Upscayl; optional Codex (CLI + ChatGPT app) and Antigravity (app + CLI)"
 MODULE_PAGE=AI
 MODULE_ITEMS=(
   "claude|on|||Claude Code (CLI) + Claude Desktop"
   "omp|on|||Oh My Pi"
   "herdr|on|||Herdr (TUI + Desktop)"
   "graphify|on|runtimes.python||graphify"
-  "codex|alt|runtimes.bun||OpenAI Codex CLI"
-  "gemini|alt|runtimes.bun||Gemini CLI"
+  "codex|alt|runtimes.bun||Codex CLI + ChatGPT desktop app (includes the Codex app)"
+  "gemini|alt|||Google Antigravity app + Antigravity CLI (agy)"
   "opencode|alt|runtimes.bun||opencode"
   "ollama|on|||Ollama + default models"
   "open_webui|alt|dev.docker ai.ollama||Open WebUI (Docker)"
@@ -90,16 +90,88 @@ _ai_cli() {
     _ai_hermes_desktop
   fi
 
+  if want codex; then _ai_chatgpt_desktop; fi
+  if want gemini; then _ai_antigravity; fi
+
   # Extra agents via bun
   local extra=(
     codex=@openai/codex
-    gemini=@google/gemini-cli
     opencode=opencode-ai
   )
   mapfile -t extra < <(pick_wanted "${extra[@]}")
   if (( ${#extra[@]} )); then
     need bun runtimes.bun
     run bun add -g "${extra[@]}"
+  fi
+}
+
+# ChatGPT desktop app (Linux preview, includes the Codex app): its .deb adds OpenAI's signed apt repo,
+# so apt updates it afterwards. No checksum for the 'latest' .deb (TLS only).
+_ai_chatgpt_desktop() {
+  if pkg_installed chatgpt; then info "ChatGPT desktop app already installed"; return 0; fi
+  local deb="$MODULE_TMP/chatgpt_amd64.deb"
+  if download https://persistent.oaistatic.com/codex-app-prod/linux/deb/latest/chatgpt_amd64.deb "$deb"; then
+    apt_install "$deb"
+    followup manual "ChatGPT: open it from your launcher and sign in; Codex is in the app. It runs via XWayland (native Wayland is experimental: chatgpt --ozone-platform=wayland)."
+  else
+    soft_fail "ChatGPT desktop app download failed; get the .deb from https://learn.chatgpt.com/docs/linux/linux-app"
+  fi
+}
+
+# Antigravity app: Linux gets only a versioned tarball (no repo; its updater skips tarballs), so the
+# latest build is read off the download page and re-runs update it. agy CLI updates itself.
+_AI_ANTIGRAVITY_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/antigravity-app"
+_ai_antigravity() {
+  local dir="$_AI_ANTIGRAVITY_DIR" stamp="$_AI_ANTIGRAVITY_DIR/.setup-source" url="" icon=antigravity
+  local tarball="$MODULE_TMP/antigravity.tar.gz"
+
+  if have agy; then
+    info "Antigravity CLI already installed"
+  else
+    install_script https://antigravity.google/cli/install.sh bash || soft_fail "Antigravity CLI install failed; retry with 'curl -fsSL https://antigravity.google/cli/install.sh | bash'"
+  fi
+
+  if is_dry; then
+    cmd "look up the latest Antigravity app build for Linux on https://antigravity.google/download/"
+  else
+    url="$(curl -fsSL --proto '=https' --tlsv1.2 --retry 3 https://antigravity.google/download/ \
+      | grep -oE 'https://storage\.googleapis\.com/antigravity-public/antigravity-hub/[^"]+/linux-x64/Antigravity\.tar\.gz' \
+      | head -n1 || true)"
+  fi
+  if [[ -n "$url" && -x "$dir/antigravity" && "$(cat "$stamp" 2>/dev/null)" == "$url" ]]; then
+    info "Antigravity app is up to date"
+  elif [[ -z "$url" ]] && ! is_dry; then
+    soft_fail "Antigravity app: couldn't find the Linux build on https://antigravity.google/download/; download it from there"
+    if [[ ! -x "$dir/antigravity" ]]; then return 0; fi
+  elif download "${url:-<latest Antigravity.tar.gz>}" "$tarball"; then
+    # Replaced whole; a running app keeps its open files until it restarts
+    run tar -xzf "$tarball" -C "$MODULE_TMP"
+    run rm -rf "$dir"
+    run mkdir -p "${dir%/*}"
+    run mv "$MODULE_TMP/Antigravity-x64" "$dir"
+    if ! is_dry; then printf '%s\n' "$url" >"$stamp"; fi
+    followup manual "Antigravity: open it from your launcher and sign in; for the CLI run 'agy'. Re-run './setup.sh --only ai.gemini' to update the app."
+  else
+    soft_fail "Antigravity app download failed; retry with './setup.sh --only ai.gemini'"
+    if [[ ! -x "$dir/antigravity" ]]; then return 0; fi
+  fi
+
+  # antigravity.desktop: the name Electron registers for the antigravity:// sign-in links
+  if ! is_dry && ! have_icon antigravity; then icon="$dir/resources/app.asar.unpacked/icon.ico"; fi
+  write_file "$HOME/.local/share/applications/antigravity.desktop" 0644 <<EOF
+[Desktop Entry]
+Type=Application
+Name=Antigravity
+Comment=Google Antigravity agent app
+Exec=$dir/antigravity %U
+Icon=$icon
+Terminal=false
+Categories=Development;
+MimeType=x-scheme-handler/antigravity;
+StartupWMClass=antigravity
+EOF
+  if write_changed && have update-desktop-database; then
+    run update-desktop-database "$HOME/.local/share/applications"
   fi
 }
 
