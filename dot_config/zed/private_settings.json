@@ -175,6 +175,9 @@
     "provider": "open_ai_compatible_api"
   },
   "agent_servers": {
+    "antigravity-acp": {
+      "type": "registry"
+    },
     "claude-acp": {
       "default_config_options": {
         "mode": "plan",
@@ -195,7 +198,7 @@
       },
       "default_config_options": {
         "thinking": "medium",
-        "mode": "default"
+        "mode": "plan"
       },
       "type": "custom",
       "command": "omp",
