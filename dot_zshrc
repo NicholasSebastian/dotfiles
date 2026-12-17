@@ -61,3 +61,7 @@ case ":$PATH:" in
   ":$PNPM_HOME/bin:"*) ;;
   *) export PATH="$PNPM_HOME/bin:$PATH" ;;
 esac
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/nicholas/.local/bin:$PATH"

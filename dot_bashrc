@@ -121,3 +121,7 @@ export DOTNET_ROOT="$HOME/.dotnet"
 export LIBVIRT_DEFAULT_URI="qemu:///system"                     # virsh sees virt-manager's VMs
 command -v mise >/dev/null && eval "$(mise activate bash)"
 # <<< pikaos-setup <<<
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/nicholas/.local/bin:$PATH"
